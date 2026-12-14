@@ -64,7 +64,7 @@ A good policy:
 
 ```text
 $ secmd testdata/good
-secmd 0.1.0-dev
+secmd 0.1.1
 repo:   testdata/good
 policy: SECURITY.md
 channel: advisory-link, email, github-pvr
@@ -78,7 +78,7 @@ A policy that tells people to open an issue:
 
 ```text
 $ secmd testdata/public-issue-only
-secmd 0.1.0-dev
+secmd 0.1.1
 repo:   testdata/public-issue-only
 policy: SECURITY.md
 
@@ -95,7 +95,7 @@ with `--strict`:
 
 ```text
 $ secmd --strict testdata/channel-only
-secmd 0.1.0-dev
+secmd 0.1.1
 repo:   testdata/channel-only
 policy: SECURITY.md
 channel: email
@@ -111,6 +111,10 @@ $ echo $?
 ```
 
 The fixtures under `testdata/` are made up.
+
+The output above comes from a v0.1.1 install. A build made from a git
+checkout without ldflags prints a Go pseudo-version instead, such as
+`0.1.1-0.<date>-<commit>`.
 
 ## JSON and SARIF
 
