@@ -1,0 +1,8 @@
+# gitleaks configuration for secmd.
+# Uses the default rule set. There is intentionally no allowlist: the test
+# fixtures use made-up values (example.org addresses, a made-up token string
+# in Go tests that matches no provider pattern).
+title = "secmd gitleaks config"
+
+[extend]
+useDefault = true
