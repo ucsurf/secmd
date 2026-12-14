@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/ucsurf/secmd/internal/policy"
@@ -15,8 +17,33 @@ import (
 	"github.com/ucsurf/secmd/internal/report"
 )
 
-// Version is set at build time with -ldflags.
-var Version = "0.1.0-dev"
+// Version is set at build time with -ldflags. When it is left at its
+// default (ending in -dev), the version recorded by the Go toolchain is
+// used instead, so `go install ...@vX.Y.Z` reports X.Y.Z.
+var Version = "0.1.1-dev"
+
+// resolveVersion picks the version to report. injected is the value of
+// Version; module is debug.BuildInfo.Main.Version.
+func resolveVersion(injected, module string) string {
+	if injected != "" && !strings.HasSuffix(injected, "-dev") {
+		return injected
+	}
+	if module != "" && module != "(devel)" {
+		return strings.TrimPrefix(module, "v")
+	}
+	if injected != "" {
+		return injected
+	}
+	return "dev"
+}
+
+func currentVersion() string {
+	module := ""
+	if info, ok := debug.ReadBuildInfo(); ok {
+		module = info.Main.Version
+	}
+	return resolveVersion(Version, module)
+}
 
 // NewPVRClient builds the client used for --check-pvr. Tests replace it.
 var NewPVRClient = func(token string) *pvr.Client { return pvr.New(token) }
@@ -62,7 +89,7 @@ func Run(args []string, stdout, stderr io.Writer, getenv func(string) string) in
 		rest = fs.Args()[1:]
 	}
 	if *showVersion {
-		fmt.Fprintf(stdout, "secmd %s\n", Version)
+		fmt.Fprintf(stdout, "secmd %s\n", currentVersion())
 		return 0
 	}
 	if *asJSON {
@@ -92,7 +119,7 @@ func Run(args []string, stdout, stderr io.Writer, getenv func(string) string) in
 		return 2
 	}
 
-	res := report.Result{Version: Version, Path: root, Strict: *strict}
+	res := report.Result{Version: currentVersion(), Path: root, Strict: *strict}
 	loc, err := policy.Locate(root)
 	switch {
 	case errors.Is(err, policy.ErrNotFound):

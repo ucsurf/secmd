@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 - 2026-12-14
+
+- Fix: `--version` and the version in JSON/SARIF output now report the
+  release version for binaries installed with `go install ...@vX.Y.Z`.
+  Before, they printed `0.1.0-dev`. A version set with ldflags still wins.
+
 ## 0.1.0 - 2026-12-14
 
 - Finds SECURITY.md in the root, .github/ or docs/ (first match wins).
