@@ -4,7 +4,10 @@ secmd reads one policy file inside the directory you point it at and prints a
 report. By default it makes no network connections. With `--check-pvr owner/repo`
 it makes one HTTPS GET to api.github.com; it uses `GITHUB_TOKEN` from the
 environment only if you set it, and never prints it. It does not read `.env`
-files, run other programs, or write files.
+files. With `--fix` it may write a new `SECURITY.md` in that directory, and
+with `--fix --force` it may replace the policy file it found; it refuses to
+replace a symlink. Apart from reading `git remote get-url origin` for `--fix`,
+it runs no other programs.
 
 ## Supported versions
 

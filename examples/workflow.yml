@@ -1,0 +1,49 @@
+name: security policy
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  secmd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: ucsurf/secmd@v0.2.0
+        with:
+          strict: true
+
+  # Optional: upload findings to code scanning.
+  secmd-sarif:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: ucsurf/secmd@v0.2.0
+        with:
+          upload-sarif: true
+
+  # Optional: open a pull request that adds a SECURITY.md template when the
+  # repository has none. Run it only on push to the default branch or on a
+  # schedule, never on pull_request or pull_request_target.
+  secmd-fix-pr:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: ucsurf/secmd@v0.2.0
+        with:
+          fix-pr: true

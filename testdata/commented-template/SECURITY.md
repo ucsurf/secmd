@@ -1,7 +1,7 @@
 # Security
 
 <!--
-Report vulnerabilities to security@example.org
+Report vulnerabilities to security@acme-widgets.io
 Supported versions: all
 We respond within 2 days.
 -->

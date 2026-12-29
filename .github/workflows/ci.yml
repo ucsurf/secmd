@@ -59,3 +59,43 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
             detect --source /repo --config /repo/.gitleaks.toml --redact --verbose
+
+  action:
+    name: action (uses ./)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Good policy passes
+        uses: ./
+        with:
+          path: testdata/good
+          strict: true
+
+      - name: Missing policy fails
+        id: missing
+        uses: ./
+        continue-on-error: true
+        with:
+          path: testdata/missing
+          format: sarif
+
+      - name: Missing policy must fail with exit 1
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.missing.outcome }}
+          CODE: ${{ steps.missing.outputs.exit-code }}
+        run: |
+          test "$OUTCOME" = "failure"
+          test "$CODE" = "1"
+
+      - name: secmd --fix --dry-run writes nothing
+        shell: bash
+        run: |
+          go build -trimpath -o secmd ./cmd/secmd
+          ./secmd --fix --dry-run testdata/missing > /tmp/template.md
+          test ! -e testdata/missing/SECURITY.md
+          mkdir -p /tmp/generated
+          cp /tmp/template.md /tmp/generated/SECURITY.md
+          ./secmd --strict /tmp/generated
