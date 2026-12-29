@@ -117,7 +117,8 @@ func TestFixNeverOverwritesExisting(t *testing.T) {
 	if string(before) != string(after) {
 		t.Fatal("existing SECURITY.md was modified without --force")
 	}
-	if !strings.HasPrefix(out, "--- a/SECURITY.md\n+++ b/SECURITY.md\n") || !strings.Contains(out, "+## Supported versions") {
+	norm := strings.ReplaceAll(out, "\r\n", "\n") // a CRLF checkout gives a CRLF diff
+	if !strings.HasPrefix(norm, "--- a/SECURITY.md\n+++ b/SECURITY.md\n") || !strings.Contains(norm, "+## Supported versions") {
 		t.Errorf("expected a suggested diff:\n%s", out)
 	}
 	if !strings.Contains(errOut, "not changing it") {

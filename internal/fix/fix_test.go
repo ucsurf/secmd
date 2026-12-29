@@ -101,9 +101,9 @@ func TestAdditionsAppliedPassStrict(t *testing.T) {
 	}
 }
 
-func TestDiffAppliesWithPatch(t *testing.T) {
-	if _, err := exec.LookPath("patch"); err != nil {
-		t.Skip("patch not installed")
+func TestDiffAppliesWithGitApply(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
 	}
 	for _, existing := range []string{"# Security\n\nHello.\n", "no trailing newline", "", "windows\r\nlines\r\n"} {
 		dir := t.TempDir()
@@ -112,13 +112,15 @@ func TestDiffAppliesWithPatch(t *testing.T) {
 		}
 		add := Additions([]string{"SM002", "SM004"}, Options{Repo: "acme/widget"})
 		d := Diff("SECURITY.md", existing, add)
-		// --binary: without it, GNU patch on Windows writes LF as CRLF, and
-		// elsewhere it strips CR from CRLF patches.
-		cmd := exec.Command("patch", "--binary", "-p1", "--no-backup-if-mismatch")
+		// git apply reads the patch from a file and keeps its bytes unchanged on
+		// every platform. GNU patch rewrites line endings differently on Windows.
+		if err := os.WriteFile(filepath.Join(dir, "suggest.diff"), []byte(d), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.Command("git", "apply", "suggest.diff")
 		cmd.Dir = dir
-		cmd.Stdin = strings.NewReader(d)
 		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Errorf("patch failed for %q: %v\n%s\ndiff:\n%s", existing, err, out, d)
+			t.Errorf("git apply failed for %q: %v\n%s\ndiff:\n%s", existing, err, out, d)
 			continue
 		}
 		got, _ := os.ReadFile(filepath.Join(dir, "SECURITY.md"))
