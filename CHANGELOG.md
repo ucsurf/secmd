@@ -17,6 +17,8 @@
   channel, and neither do advisory links with a placeholder owner or
   repository such as `<owner>/<repo>`. A policy whose only contact is such a
   placeholder now gets SM002.
+- Fix: suggested diffs from `--fix` keep CRLF line endings when the existing
+  policy uses them.
 
 ## 0.1.1 - 2026-12-14
 

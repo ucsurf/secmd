@@ -79,29 +79,46 @@ func Additions(ids []string, o Options) string {
 }
 
 // Append joins additions to existing content with a blank line between.
+// If the existing content uses CRLF line endings, the appended part does too.
 func Append(existing, additions string) string {
 	if additions == "" {
 		return existing
 	}
+	nl := "\n"
+	if strings.Contains(existing, "\r\n") {
+		nl = "\r\n"
+		additions = toCRLF(additions)
+	}
 	s := existing
 	if s != "" && !strings.HasSuffix(s, "\n") {
-		s += "\n"
+		s += nl
 	}
 	if s != "" {
-		s += "\n"
+		s += nl
 	}
 	return s + additions
 }
 
+func toCRLF(s string) string {
+	return strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\n", "\r\n")
+}
+
 // Diff returns a unified diff that appends additions to the file at rel.
+// For a CRLF file every diff line ends with CRLF, as git diff writes it, so
+// the patch keeps the file's line endings.
 func Diff(rel, existing, additions string) string {
 	if additions == "" {
 		return ""
 	}
+	cr := ""
+	if strings.Contains(existing, "\r\n") {
+		cr = "\r"
+		additions = toCRLF(additions)
+	}
 	lines := splitLines(existing)
 	noNL := existing != "" && !strings.HasSuffix(existing, "\n")
 	var b strings.Builder
-	fmt.Fprintf(&b, "--- a/%s\n+++ b/%s\n", rel, rel)
+	fmt.Fprintf(&b, "--- a/%s%s\n+++ b/%s%s\n", rel, cr, rel, cr)
 	start := len(lines) - 2
 	if start < 0 {
 		start = 0
@@ -117,19 +134,20 @@ func Diff(rel, existing, additions string) string {
 	if len(lines) == 0 {
 		oldStart, newStart = 0, 1
 	}
-	fmt.Fprintf(&b, "@@ -%d,%d +%d,%d @@\n", oldStart, oldCount, newStart, newCount)
+	fmt.Fprintf(&b, "@@ -%d,%d +%d,%d @@%s\n", oldStart, oldCount, newStart, newCount, cr)
 	for i, l := range ctx {
+		l = strings.TrimSuffix(l, "\r")
 		if noNL && i == len(ctx)-1 {
-			fmt.Fprintf(&b, "-%s\n\\ No newline at end of file\n+%s\n", l, l)
+			fmt.Fprintf(&b, "-%s\n\\ No newline at end of file%s\n+%s%s%s\n", l, cr, l, cr, "")
 			continue
 		}
-		fmt.Fprintf(&b, " %s\n", l)
+		fmt.Fprintf(&b, " %s%s\n", l, cr)
 	}
 	if len(lines) > 0 {
-		b.WriteString("+\n")
+		b.WriteString("+" + cr + "\n")
 	}
 	for _, l := range add {
-		fmt.Fprintf(&b, "+%s\n", l)
+		fmt.Fprintf(&b, "+%s%s\n", strings.TrimSuffix(l, "\r"), cr)
 	}
 	return b.String()
 }

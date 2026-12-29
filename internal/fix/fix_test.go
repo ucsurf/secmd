@@ -112,7 +112,9 @@ func TestDiffAppliesWithPatch(t *testing.T) {
 		}
 		add := Additions([]string{"SM002", "SM004"}, Options{Repo: "acme/widget"})
 		d := Diff("SECURITY.md", existing, add)
-		cmd := exec.Command("patch", "-p1", "--no-backup-if-mismatch")
+		// --binary: without it, GNU patch on Windows writes LF as CRLF, and
+		// elsewhere it strips CR from CRLF patches.
+		cmd := exec.Command("patch", "--binary", "-p1", "--no-backup-if-mismatch")
 		cmd.Dir = dir
 		cmd.Stdin = strings.NewReader(d)
 		if out, err := cmd.CombinedOutput(); err != nil {
