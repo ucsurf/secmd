@@ -1,4 +1,4 @@
-VERSION ?= 0.1.0-dev
+VERSION ?= 0.2.0-dev
 LDFLAGS := -X github.com/ucsurf/secmd/internal/cli.Version=$(VERSION)
 
 .PHONY: build test race vet fmt demo secrets clean

@@ -20,7 +20,7 @@ import (
 // Version is set at build time with -ldflags. When it is left at its
 // default (ending in -dev), the version recorded by the Go toolchain is
 // used instead, so `go install ...@vX.Y.Z` reports X.Y.Z.
-var Version = "0.1.1-dev"
+var Version = "0.2.0-dev"
 
 // resolveVersion picks the version to report. injected is the value of
 // Version; module is debug.BuildInfo.Main.Version.
@@ -72,6 +72,12 @@ func Run(args []string, stdout, stderr io.Writer, getenv func(string) string) in
 	strict := fs.Bool("strict", false, "treat warnings as failures")
 	checkPVR := fs.String("check-pvr", "", "also ask GitHub whether private vulnerability reporting is on for owner/repo (network)")
 	showVersion := fs.Bool("version", false, "print the version and exit")
+	fixMode := fs.Bool("fix", false, "write a SECURITY.md template when the policy is missing, or suggest additions when it is incomplete")
+	dryRun := fs.Bool("dry-run", false, "with --fix: print what would be written instead of writing")
+	toStdout := fs.Bool("stdout", false, "with --fix: same as --dry-run")
+	force := fs.Bool("force", false, "with --fix: replace an existing policy file with the template")
+	contactEmail := fs.String("contact-email", "", "with --fix: security contact email to put in the template")
+	repoFlag := fs.String("repo", "", "with --fix: owner/repo for the private reporting link (default: from git remote origin)")
 
 	var pos []string
 	rest := args
@@ -113,10 +119,20 @@ func Run(args []string, stdout, stderr io.Writer, getenv func(string) string) in
 		fmt.Fprintf(stderr, "secmd: --check-pvr wants owner/repo, got %q\n", *checkPVR)
 		return 2
 	}
+	set := map[string]bool{}
+	fs.Visit(func(f *flag.Flag) { set[f.Name] = true })
+	fo := fixOptions{dryRun: *dryRun, stdout: *toStdout, force: *force, contactEmail: *contactEmail, repo: *repoFlag}
+	if !validateFixFlags(*fixMode, fo, set["repo"], set["contact-email"], stderr) {
+		return 2
+	}
 	fi, err := os.Stat(root)
 	if err != nil || !fi.IsDir() {
 		fmt.Fprintf(stderr, "secmd: %s is not a readable directory\n", root)
 		return 2
+	}
+
+	if *fixMode {
+		return runFix(root, fo, stdout, stderr)
 	}
 
 	res := report.Result{Version: currentVersion(), Path: root, Strict: *strict}

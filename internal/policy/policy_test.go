@@ -172,3 +172,51 @@ func TestIssueAdviceVariants(t *testing.T) {
 		}
 	}
 }
+
+func TestPlaceholderEmailsAreNotChannels(t *testing.T) {
+	for _, s := range []string{
+		"Report to security@example.com",
+		"Report to security@example.org",
+		"Report to security@example.net",
+		"Report to security@mail.example.com",
+		"Report to security@project.example",
+		"Report to security@project.invalid",
+		"Report to security@project.test",
+	} {
+		if got := Channels(s); len(got) != 0 {
+			t.Errorf("Channels(%q) = %v, want none", s, got)
+		}
+		if got := ids(Analyze("SECURITY.md", s)); len(got) == 0 || got[0] != "SM002" {
+			t.Errorf("Analyze(%q) = %v, want SM002", s, got)
+		}
+	}
+	for _, s := range []string{"Report to security@acme-widgets.io", "Report to security@example.com.acme.io", "Report to a@example.org plus b@acme.io"} {
+		if got := Channels(s); len(got) != 1 || got[0] != "email" {
+			t.Errorf("Channels(%q) = %v, want [email]", s, got)
+		}
+	}
+}
+
+func TestPlaceholderAdvisoryLinksAreNotChannels(t *testing.T) {
+	for _, s := range []string{
+		"https://github.com/<owner>/<repo>/security/advisories/new",
+		"https://github.com/OWNER/REPO/security/advisories/new",
+		"https://github.com/OWNER/REPOSITORY/security/advisories/new",
+		"https://github.com/{owner}/{repo}/security/advisories/new",
+		"https://github.com/your-org/your-repo/security/advisories/new",
+	} {
+		if got := Channels(s); len(got) != 0 {
+			t.Errorf("Channels(%q) = %v, want none", s, got)
+		}
+	}
+	for _, s := range []string{
+		"https://github.com/acme/widget/security/advisories/new",
+		"https://github.com/example-org/examplelib/security/advisories/new",
+		"see security/advisories/new",
+		"https://github.com/OWNER/REPO/security/advisories/new and https://github.com/acme/widget/security/advisories/new",
+	} {
+		if got := Channels(s); len(got) != 1 || got[0] != "advisory-link" {
+			t.Errorf("Channels(%q) = %v, want [advisory-link]", s, got)
+		}
+	}
+}

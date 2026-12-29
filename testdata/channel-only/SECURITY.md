@@ -1,3 +1,3 @@
 # Security
 
-Report vulnerabilities to security@example.org.
+Report vulnerabilities to security@acme-widgets.io.

@@ -183,6 +183,8 @@ var (
 	pvrWordsRe = regexp.MustCompile(`(?i)private\s+(vulnerability|security)\s+(reporting|advisor)`)
 	pvrWhereRe = regexp.MustCompile(`(?i)github\.com/[^\s)>\]]*security|security\s+tab|report\s+a\s+vulnerability`)
 
+	advisoryURLRe = regexp.MustCompile(`(?i)(?:github\.com/)?([^\s/()\[\]"']+)/([^\s/()\[\]"']+)/security/advisories/new`)
+
 	versionsRe = regexp.MustCompile(`(?i)supported\s+versions?|versions?\s+(that\s+are\s+)?supported|version\s+support|supported\s+releases?|release\s+support|security\s+support|support\s+(policy|window|period)|support(ed)?\b[^.\n]{0,60}\b(latest|most recent|newest|current)\b|\b(latest|most recent|newest|current)\b[^.\n]{0,60}\bsupport`)
 	responseRe = regexp.MustCompile(`(?i)acknowledg|respon(d|se)|reply|get back to you|within\s+\d+|\d+\s+(business\s+)?(hours?|days?|weeks?)\b|timeline|triage`)
 
@@ -203,16 +205,19 @@ func stripComments(s string) string {
 }
 
 // Channels returns the kinds of private reporting channel the text names.
+// Placeholder addresses (example.com and the other reserved example domains)
+// and advisory links whose owner or repository is a placeholder such as
+// <owner>/<repo> or OWNER/REPO do not count.
 func Channels(text string) []string {
 	set := map[string]bool{}
 	for _, m := range emailRe.FindAllStringSubmatch(text, -1) {
-		if notChannelLocal[strings.ToLower(m[1])] || imageTLD[strings.ToLower(m[3])] {
+		if notChannelLocal[strings.ToLower(m[1])] || imageTLD[strings.ToLower(m[3])] || PlaceholderDomain(m[2]) {
 			continue
 		}
 		set["email"] = true
 		break
 	}
-	if advisoryRe.MatchString(text) {
+	if hasAdvisoryLink(text) {
 		set["advisory-link"] = true
 	}
 	if platformRe.MatchString(text) {
@@ -266,4 +271,54 @@ func Analyze(rel, content string) Analysis {
 			"No acknowledgment or response time language found.", rel, 0))
 	}
 	return a
+}
+
+// PlaceholderDomain reports whether an email domain is reserved for examples
+// and documentation (RFC 2606 and RFC 6761), so mail sent there goes nowhere.
+func PlaceholderDomain(domain string) bool {
+	d := strings.ToLower(strings.TrimSuffix(domain, "."))
+	for _, base := range []string{"example.com", "example.net", "example.org", "example.edu"} {
+		if d == base || strings.HasSuffix(d, "."+base) {
+			return true
+		}
+	}
+	for _, tld := range []string{".example", ".invalid", ".test", ".localhost"} {
+		if strings.HasSuffix(d, tld) {
+			return true
+		}
+	}
+	return d == "localhost"
+}
+
+var placeholderSegments = map[string]bool{
+	"owner": true, "repo": true, "repository": true, "org": true, "organization": true,
+	"user": true, "username": true, "your-org": true, "your-repo": true, "your_org": true,
+	"your_repo": true, "your-username": true, "yourusername": true, "yourorg": true,
+	"yourrepo": true, "todo": true,
+}
+
+func placeholderSegment(seg string) bool {
+	if strings.ContainsAny(seg, "<>{}[]") {
+		return true
+	}
+	return placeholderSegments[strings.ToLower(seg)]
+}
+
+// hasAdvisoryLink reports whether text links to a real advisory form. A link
+// counts unless every advisory link in the text has a placeholder owner or
+// repository.
+func hasAdvisoryLink(text string) bool {
+	if !advisoryRe.MatchString(text) {
+		return false
+	}
+	ms := advisoryURLRe.FindAllStringSubmatch(text, -1)
+	if len(ms) == 0 {
+		return true
+	}
+	for _, m := range ms {
+		if !placeholderSegment(m[1]) && !placeholderSegment(m[2]) {
+			return true
+		}
+	}
+	return false
 }
