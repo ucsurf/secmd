@@ -112,12 +112,13 @@ func TestDiffAppliesWithGitApply(t *testing.T) {
 		}
 		add := Additions([]string{"SM002", "SM004"}, Options{Repo: "acme/widget"})
 		d := Diff("SECURITY.md", existing, add)
-		// git apply reads the patch from a file and keeps its bytes unchanged on
-		// every platform. GNU patch rewrites line endings differently on Windows.
+		// git apply reads the patch from a file. GNU patch rewrites line endings differently on Windows.
 		if err := os.WriteFile(filepath.Join(dir, "suggest.diff"), []byte(d), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		cmd := exec.Command("git", "apply", "suggest.diff")
+		// core.autocrlf=false: Git for Windows defaults to autocrlf=true, which
+		// would turn LF lines into CRLF in the patched file.
+		cmd := exec.Command("git", "-c", "core.autocrlf=false", "apply", "suggest.diff")
 		cmd.Dir = dir
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Errorf("git apply failed for %q: %v\n%s\ndiff:\n%s", existing, err, out, d)
