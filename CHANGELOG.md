@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 - unreleased
+## 0.2.0 - 2026-12-29
 
 - New: `secmd --fix` writes a SECURITY.md template when no policy exists, and
   prints a suggested diff of missing sections when a policy exists but is
